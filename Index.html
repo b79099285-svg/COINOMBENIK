@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoinStore — Магазин коинов</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --accent: #f59e0b;
+            --accent-light: #fbbf24;
+            --bg-dark: #0a0a0f;
+            --bg-card: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.5);
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            color: var(--text);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Анимированный фон */
+        .bg-effects {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .blob-1 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, #6366f1, transparent);
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+
+        .blob-2 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #f59e0b, transparent);
+            bottom: -100px;
+            right: -100px;
+            animation-delay: -7s;
+        }
+
+        .blob-3 {
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, #ec4899, transparent);
+            top: 50%;
+            left: 50%;
+            animation-delay: -14s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(50px, -50px) scale(1.1); }
+            66% { transform: translate(-30px, 30px) scale(0.9); }
+        }
+
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Основной контейнер */
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 0;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text span {
+            background: linear-gradient(135deg, var(--primary-light), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        /* Step Indicator */
+        .steps-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .step-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.4s ease;
+        }
+
+        .step-dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+            width: 30px;
+            border-radius: 5px;
+        }
+
+        .step-dot.completed {
+            background: var(--success);
+        }
+
+        .step-line {
+            width: 40px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Pages */
+        .page {
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 28px;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+
+        /* Page 1: Order */
+        .hero-title {
+            font-size: 32px;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+        }
+
+        .hero-title .gradient {
+            background: linear-gradient(135deg, var(--primary-light), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            color: var(--text-muted);
+            font-size: 15px;
+            margin-bottom: 28px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--text);
+            font-size: 16px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .input-field::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Amount Presets */
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .preset-btn {
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .preset-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .preset-btn:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .preset-btn.selected {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .preset-btn.selected::before {
+            opacity: 0.1;
+        }
+
+        .preset-coins {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .preset-price {
+            font-size: 13px;
+            color: var(--text-muted);
+            position: relative;
+            z-index: 1;
+        }
+
+        .preset-btn.selected .preset-price {
+            color: var(--primary-light);
+        }
+
+        /* Summary Card */
+        .summary-card {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(245, 158, 11, 0.05));
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        .summary-row:not(:last-child) {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .summary-label {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .summary-value {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .summary-value.highlight {
+            color: var(--accent-light);
+            font-size: 20px;
+        }
+
+        .summary-value.commission {
+            color: var(--danger);
+            font-size: 14px;
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text);
+            border: 1px solid var(--border);
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Page 2: Payment */
+        .payment-amount {
+            text-align: center;
+            padding: 30px 20px;
+        }
+
+        .payment-amount .label {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .payment-amount .value {
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary-light), var(--accent-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -2px;
+        }
+
+        .payment-amount .coins-info {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .phone-display {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(99, 102, 241, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+        }
+
+        .phone-display:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .phone-display .phone-number {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .phone-display .copy-hint {
+            font-size: 12px;
+            color: var(--primary-light);
+        }
+
+        .bank-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .bank-chip {
+            padding: 10px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .bank-chip:hover, .bank-chip.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--primary);
+            color: var(--primary-light);
+        }
+
+        .instructions {
+            list-style: none;
+        }
+
+        .instructions li {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 12px 0;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .instructions li .num {
+            width: 28px;
+            height: 28px;
+            background: rgba(99, 102, 241, 0.15);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary-light);
+            flex-shrink: 0;
+        }
+
+        /* Page 3: Waiting */
+        .waiting-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.05));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(245, 158, 11, 0); }
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent-light);
+            margin-bottom: 20px;
+        }
+
+        .status-pill .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .order-details {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .order-details .row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            font-size: 14px;
+        }
+
+        .order-details .row:not(:last-child) {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .order-details .row .label {
+            color: var(--text-muted);
+        }
+
+        .order-details .row .value {
+            font-weight: 600;
+        }
+
+        .telegram-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: linear-gradient(135deg, #0088cc, #00a8e8);
+            color: white;
+            text-decoration: none;
+            margin-top: 10px;
+        }
+
+        .telegram-btn:hover {
+            box-shadow: 0 8px 24px rgba(0, 136, 204, 0.4);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(16, 185, 129, 0.95);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            transition: transform 0.4s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Timer */
+        .timer {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 16px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.3);
+            margin-top: auto;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .hero-title { font-size: 26px; }
+            .payment-amount .value { font-size: 40px; }
+            .card { padding: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Фоновые эффекты -->
+    <div class="bg-effects">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+    <div class="grid-overlay"></div>
+
+    <div class="app">
+
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">🪙</div>
+                <div class="logo-text"><span>CoinStore</span></div>
+            </div>
+            <div class="badge">● Online</div>
+        </div>
+
+        <!-- Step Indicator -->
+        <div class="steps-indicator">
+            <div class="step-dot active" id="step-1"></div>
+            <div class="step-line"></div>
+            <div class="step-dot" id="step-2"></div>
+            <div class="step-line"></div>
+            <div class="step-dot" id="step-3"></div>
+        </div>
+
+        <!-- PAGE 1: ORDER -->
+        <div id="page-order" class="page active">
+            <div class="card">
+                <h1 class="hero-title">Купи <span class="gradient">коины</span><br>быстро и выгодно</h1>
+                <p class="hero-subtitle">1 коин = 1 рубль · Моментальная доставка</p>
+
+                <div class="input-group">
+                    <label class="input-label">Твоё имя</label>
+                    <input type="text" id="username" class="input-field" placeholder="Как к тебе обращаться?" maxlength="30">
+                </div>
+
+                <label class="input-label">Выбери пакет коинов</label>
+                <div class="presets-grid">
+                    <div class="preset-btn" data-coins="500" onclick="selectPreset(this, 500)">
+                        <div class="preset-coins">500 🪙</div>
+                        <div class="preset-price">500 ₽</div>
+                    </div>
+                    <div class="preset-btn" data-coins="1000" onclick="selectPreset(this, 1000)">
+                        <div class="preset-coins">1 000 🪙</div>
+                        <div class="preset-price">1 000 ₽</div>
+                    </div>
+                    <div class="preset-btn" data-coins="2500" onclick="selectPreset(this, 2500)">
+                        <div class="preset-coins">2 500 🪙</div>
+                        <div class="preset-price">2 500 ₽</div>
+                    </div>
+                    <div class="preset-btn" data-coins="5000" onclick="selectPreset(this, 5000)">
+                        <div class="preset-coins">5 000 🪙</div>
+                        <div class="preset-price">5 000 ₽</div>
+                    </div>
+                    <div class="preset-btn" data-coins="10000" onclick="selectPreset(this, 10000)">
+                        <div class="preset-coins">10 000 🪙</div>
+                        <div class="preset-price">10 000 ₽</div>
+                    </div>
+                    <div class="preset-btn" data-coins="custom" onclick="selectCustom(this)">
+                        <div class="preset-coins">⚡ Своя сумма</div>
+                        <div class="preset-price">Любое количество</div>
+                    </div>
+                </div>
+
+                <div id="custom-wrap" style="display:none;">
+                    <div class="input-group">
+                        <label class="input-label">Сколько коинов нужно?</label>
+                        <input type="number" id="custom-coins" class="input-field" placeholder="Введи количество" min="10">
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="summary-card" id="summary" style="display:none;">
+                    <div class="summary-row">
+                        <span class="summary-label">Ты платишь</span>
+                        <span class="summary-value" id="sum-pay">0 ₽</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Комиссия сервиса (<span id="sum-commission-pct">15</span>%)</span>
+                        <span class="summary-value commission" id="sum-commission">0 ₽</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Ты получаешь</span>
+                        <span class="summary-value highlight" id="sum-get">0 🪙</span>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="goToPayment()">
+                    Перейти к оплате →
+                </button>
+            </div>
+        </div>
+
+        <!-- PAGE 2: PAYMENT -->
+        <div id="page-payment" class="page">
+            <div class="card">
+                <div class="payment-amount">
+                    <div class="label">К оплате</div>
+                    <div class="value" id="pay-amount">0 ₽</div>
+                    <div class="coins-info">Ты получишь <strong id="pay-coins">0</strong> коинов</div>
+                </div>
+
+                <label class="input-label">Переведи на номер</label>
+                <div class="phone-display" onclick="copyPhone()">
+                    <div class="phone-number" id="phone-display">+7 999 123-45-67</div>
+                    <div class="copy-hint">👆 Нажми чтобы скопировать</div>
+                </div>
+
+                <label class="input-label">Выбери банк</label>
+                <div class="bank-selector">
+                    <div class="bank-chip active">Т-Банк</div>
+                    <div class="bank-chip">Сбер</div>
+                    <div class="bank-chip">Альфа</div>
+                    <div class="bank-chip">ВТБ</div>
+                </div>
+
+                <label class="input-label">Инструкция</label>
+                <ul class="instructions">
+                    <li>
+                        <span class="num">1</span>
+                        <span>Скопируй номер телефона выше</span>
+                    </li>
+                    <li>
+                        <span class="num">2</span>
+                        <span>Открой приложение своего банка</span>
+                    </li>
+                    <li>
+                        <span class="num">3</span>
+                        <span>Переведи точную сумму <strong id="inst-amount">0 ₽</strong></span>
+                    </li>
+                    <li>
+                        <span class="num">4</span>
+                        <span>Нажми «Я оплатил» и напиши в Telegram</span>
+                    </li>
+                </ul>
+
+                <button class="btn btn-primary" onclick="confirmPayment()">
+                    ✅ Я оплатил!
+                </button>
+                <button class="btn btn-secondary" onclick="backToOrder()">
+                    ← Изменить заказ
+                </button>
+
+                <div class="timer" id="timer">⏱ 00:00</div>
+            </div>
+        </div>
+
+        <!-- PAGE 3: WAITING -->
+        <div id="page-waiting" class="page">
+            <div class="card" style="text-align:center;">
+                <div class="waiting-icon">⏳</div>
+                <h2 style="font-size:24px; font-weight:800; margin-bottom:8px;">Заказ принят!</h2>
+                <p style="color:var(--text-muted); font-size:14px; margin-bottom:24px;">
+                    Владелец проверит перевод и начислит коины
+                </p>
+
+                <div class="status-pill">
+                    <span class="dot"></span>
+                    Ожидание подтверждения
+                </div>
+
+                <div class="order-details">
+                    <div class="row">
+                        <span class="label">Имя</span>
+                        <span class="value" id="wait-name">—</span>
+                    </div>
+                    <div class="row">
+                        <span class="label">Оплачено</span>
+                        <span class="value" id="wait-paid">—</span>
+                    </div>
+                    <div class="row">
+                        <span class="label">Будет начислено</span>
+                        <span class="value" style="color:var(--accent-light);" id="wait-coins">—</span>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary telegram-btn" id="tg-btn" onclick="openTelegram()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161c-.18 1.897-.962 6.502-1.359 8.627-.168.9-.5 1.201-.82 1.23-.697.064-1.226-.461-1.901-.903-1.056-.692-1.653-1.123-2.678-1.799-1.185-.781-.417-1.21.258-1.911.177-.184 3.247-2.977 3.307-3.23.007-.032.015-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.062 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.751-.244-1.349-.374-1.297-.789.027-.216.324-.437.893-.663 3.498-1.524 5.831-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635.099-.002.321.023.465.141.121.099.154.232.17.325.015.093.034.305.019.471z"/>
+                    </svg>
+                    Написать в Telegram
+                </button>
+                <button class="btn btn-secondary" onclick="backToOrder()">
+                    ← Новый заказ
+                </button>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2025 CoinStore · Быстро · Надёжно · По-братски
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Скопировано!</div>
+
+    <script>
+        // ============================================
+        // ⚙️ НАСТРОЙКИ — МЕНЯЙ ПОД СЕБЯ
+        // ============================================
+        const MY_PHONE = "+7 923 007-27-17";  // Твой номер
+        const MY_TELEGRAM = "@твой_юзернейм";  // Твой Telegram
+        const COMMISSION_PERCENT = 15;         // Комиссия в % (от 10 до 25)
+        // ============================================
+
+        let selectedCoins = 0;
+        let timerInterval = null;
+
+        // Инициализация
+        document.getElementById('phone-display').textContent = MY_PHONE;
+        document.getElementById('sum-commission-pct').textContent = COMMISSION_PERCENT;
+
+        // Выбор банка
+        document.querySelectorAll('.bank-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('.bank-chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+            });
+        });
+
+        function selectPreset(el, coins) {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('custom-wrap').style.display = 'none';
+            selectedCoins = coins;
+            updateSummary();
+        }
+
+        function selectCustom(el) {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('custom-wrap').style.display = 'block';
+            selectedCoins = 0;
+            updateSummary();
+        }
+
+        document.getElementById('custom-coins').addEventListener('input', () => {
+            selectedCoins = parseInt(document.getElementById('custom-coins').value) || 0;
+            updateSummary();
+        });
+
+        function updateSummary() {
+            const summary = document.getElementById('summary');
+            if (selectedCoins <= 0) {
+                summary.style.display = 'none';
+                return;
+            }
+            summary.style.display = 'block';
+            const pay = selectedCoins; // 1 коин = 1 рубль
+            const commission = Math.round(pay * COMMISSION_PERCENT / 100);
+            const get = pay - commission;
+
+            document.getElementById('sum-pay').textContent = pay.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('sum-commission').textContent = '-' + commission.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('sum-get').textContent = get.toLocaleString('ru-RU') + ' 🪙';
+        }
+
+        function goToPayment() {
+            const name = document.getElementById('username').value.trim();
+            if (!name) {
+                showToast('⚠️ Введи своё имя');
+                return;
+            }
+            if (selectedCoins <= 0) {
+                showToast('⚠️ Выбери количество коинов');
+                return;
+            }
+
+            const pay = selectedCoins;
+            const commission = Math.round(pay * COMMISSION_PERCENT / 100);
+            const get = pay - commission;
+
+            document.getElementById('pay-amount').textContent = pay.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('pay-coins').textContent = get.toLocaleString('ru-RU');
+            document.getElementById('inst-amount').textContent = pay.toLocaleString('ru-RU') + ' ₽';
+
+            showPage('page-payment', 2);
+            startTimer();
+        }
+
+        function confirmPayment() {
+            const name = document.getElementById('username').value.trim();
+            const pay = selectedCoins;
+            const commission = Math.round(pay * COMMISSION_PERCENT / 100);
+            const get = pay - commission;
+
+            document.getElementById('wait-name').textContent = name;
+            document.getElementById('wait-paid').textContent = pay.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('wait-coins').textContent = get.toLocaleString('ru-RU') + ' 🪙';
+
+            clearInterval(timerInterval);
+            showPage('page-waiting', 3);
+
+            setTimeout(() => {
+                showToast('📩 Напиши в Telegram для подтверждения');
+            }, 1500);
+        }
+
+        function backToOrder() {
+            clearInterval(timerInterval);
+            showPage('page-order', 1);
+        }
+
+        function openTelegram() {
+            const name = document.getElementById('username').value.trim();
+            const pay = selectedCoins;
+            const get = pay - Math.round(pay * COMMISSION_PERCENT / 100);
+            const msg = `Привет! Я оплатил заказ на коины.%0AИмя: ${name}%0AОплатил: ${pay} ₽%0AЖду начисления: ${get} коинов`;
+            window.open(`https://t.me/${MY_TELEGRAM.replace('@', '')}?text=${msg}`, '_blank');
+        }
+
+        function showPage(pageId, stepNum) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+
+            document.querySelectorAll('.step-dot').forEach((dot, idx) => {
+                dot.classList.remove('active', 'completed');
+                if (idx + 1 < stepNum) dot.classList.add('completed');
+                if (idx + 1 === stepNum) dot.classList.add('active');
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function copyPhone() {
+            const phone = MY_PHONE.replace(/\s/g, '');
+            navigator.clipboard.writeText(phone).then(() => {
+                showToast('📋 Номер скопирован!');
+            }).catch(() => {
+                showToast('Скопируй вручную: ' + MY_PHONE);
+            });
+        }
+
+        function startTimer() {
+            let seconds = 0;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                seconds++;
+                const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+                const s = String(seconds % 60).padStart(2, '0');
+                document.getElementById('timer').textContent = '⏱ ' + m + ':' + s;
+            }, 1000);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+    </script>
+</body>
+</html>
